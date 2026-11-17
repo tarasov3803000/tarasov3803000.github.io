@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "pro.antontarasov.ekmafisi",
+    "sha256_cert_fingerprints": ["FE:D1:A5:F7:B3:C7:8D:28:0A:67:7A:88:EA:C4:2E:88:28:4A:F9:1C:92:76:04:52:45:9A:EE:4A:3D:64:AA:92"]
+  }
+}]
