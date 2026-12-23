@@ -8,7 +8,8 @@
     fi: 'Финский', hu: 'Венгерский', he: 'Иврит', ar: 'Арабский', ka: 'Грузинский', hy: 'Армянский', zh: 'Китайский', ja: 'Японский', ko: 'Корейский' };
   /* направление коротко: «Ру–Эл»; греческий — Эл, как он зовёт себя сам */
   const kratko = y => ({ el: 'Эл', es: 'Исп', it: 'Ит', pt: 'Пор', pl: 'Пол', sr: 'Сер', he: 'Ив', hu: 'Вен', ro: 'Рум', ru: 'Ру' })[y] || YAZYKI[y].slice(0, 2);
-  const para = y => { const m = chitat('moy', 'ru'); return kratko(m) + '–' + kratko(y); };
+  /* родной язык — из языков телефона. Экран русский, поэтому русский в их списке важнее первого места, а один английский родным не считается */
+  const MOY = (() => { const l = (navigator.languages || []).map(x => x.slice(0, 2)); return l.includes('ru') ? 'ru' : l.find(x => x !== 'en' && YAZYKI[x]) || 'ru'; })();
   const ZNAK = { zvuk: 'M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12', kopiya: 'M9 9h11v11H9zM5 15H4V4h11v1', zvezda: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.8l-5.3 2.9 1.1-5.9L3.5 9.7l5.9-.8z', vniz: 'M6 9l6 6 6-6',
     uchit: 'M2 9.5L12 5l10 4.5L12 14zM6 11.5V16c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8v-4.5M22 9.5V15', novaya: 'M12 5v14M5 12h14', nazad: 'M15 5l-7 7 7 7', ubrat: 'M7 7l10 10M17 7L7 17',
     istoriya: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 7v5l3 2', nastrojki: 'M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z' };
@@ -115,20 +116,15 @@
   let vkladka = 'perevod', na = 'el', tek = null, kusok = null, zanyat = false, oshibka = '', nomer = 0;
   let vvod = { tekst: '', kontekst: '' };
   const otkryto = new Map();  /* вариант → { zhdu, kusok, oshibka } — раскрытые в текущем ответе */
-  const nedavnie = () => chitat('yazyki', ['el', 'en']);
-  function vybratYazyk(y) {
-    na = y; pisat('na', y);
-    const n = nedavnie(); if (!n.includes(y)) pisat('yazyki', ['el', 'en', y, ...n.filter(x => x !== 'el' && x !== 'en')].slice(0, 5));
-  }
-
-  async function perevesti() {
+  /* iz — исходный язык, если человек поправил распознанный */
+  async function perevesti(iz) {
     const tekst = vvod.tekst.trim();
     if (!tekst || zanyat) return;
     const n = ++nomer;
     zanyat = true; oshibka = ''; tek = null; kusok = null; otkryto.clear(); risOtvet(); risKnopku();
     $('tekst')?.blur(); $('kontekst')?.blur();
     try {
-      const h = await zapros({ action: 'perevod', tekst, kontekst: vvod.kontekst.trim(), na, moy: chitat('moy', 'ru') },
+      const h = await zapros({ action: 'perevod', tekst, kontekst: vvod.kontekst.trim(), na, moy: MOY, iz },
         k => { if (n === nomer) { kusok = k; risOtvet(); } });
       zapomnit(h);
       if (n === nomer) tek = h;
@@ -183,6 +179,13 @@
     return k;
   }
 
+  /* «Ру → Эл» над ответом: язык распознан не тот — нажать и выбрать верный */
+  function napravlenie(iz, v) {
+    const s = el('select', { 'aria-label': 'Исходный язык', disabled: !tek, onchange: e => perevesti(e.target.value) },
+      Object.entries(YAZYKI).map(([y, t]) => el('option', { value: y, selected: y === iz }, t)));
+    return el('div', { class: 'naprav' }, el('span', { 'aria-hidden': 'true' }, kratko(iz) + ' → ' + kratko(v)), s);
+  }
+
   function risOtvet() {
     const m = $('otvet'); if (!m) return;
     const o = tek ? tek.otvet : kusok, deti = [];
@@ -190,6 +193,7 @@
     if (zanyat && !o?.glavnoe && !o?.varianty?.length) deti.push(el('p', { class: 'zhdu' }, 'Подбираю перевод'));
     if (o) {
       const y = YAZYKI[o.yazyk] ? o.yazyk : na;
+      if (YAZYKI[o.iz] && YAZYKI[o.yazyk]) deti.push(napravlenie(o.iz, y));
       if (o.glavnoe) deti.push(el('p', { class: 'glavnoe' }, o.glavnoe));
       const karta = el('div', { class: 'karta' });
       for (const v of o.varianty || []) if (v.t) karta.append(el('article', { class: 'variant' + (v.t.length > 140 ? ' dlinnyj' : '') },
@@ -211,20 +215,40 @@
   const risKnopku = () => { const b = $('perevesti'); if (b) { b.disabled = zanyat || !vvod.tekst.trim(); b.textContent = zanyat ? 'Перевожу' : 'Перевести'; } if ($('ochistit')) $('ochistit').hidden = !(vvod.tekst || vvod.kontekst); };
   const rost = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
 
+  /* Флажок — язык, на который переводим; исходный распознаёт сервер. Нажатие: греческий ⇄ английский (с третьего языка — на греческий),
+     долгое нажатие или правая кнопка — список. Выбранный язык остаётся флажком. */
+  function flag() {
+    const img = el('img', { alt: '', width: 33, height: 22 }), k = el('button', { class: 'flag', 'aria-haspopup': 'listbox' }), m = el('div', { class: 'flagi' }, k);
+    const ris = () => { img.src = `flagi/${na}.svg`; k.setAttribute('aria-label', `Перевод на ${YAZYKI[na].toLowerCase()}. Долгое нажатие — другой язык`); };
+    const vybrat = y => { na = y; pisat('na', y); ris(); };
+    let t = 0, dolgo = false, spis = null;
+    const zakryt = () => { if (!spis) return; spis.remove(); spis = null; removeEventListener('pointerdown', mimo, true); removeEventListener('keydown', esc); };
+    const mimo = e => { if (!m.contains(e.target)) zakryt(); }, esc = e => { if (e.key === 'Escape') { zakryt(); k.focus(); } };
+    const otkryt = () => {
+      if (spis) return;
+      const pervye = ['el', 'en', 'ru'], vse = [...pervye, ...Object.keys(YAZYKI).filter(y => !pervye.includes(y)).sort((a, b) => YAZYKI[a].localeCompare(YAZYKI[b], 'ru'))];
+      spis = el('div', { class: 'karta spisYaz', role: 'listbox', 'aria-label': 'Перевести на' }, vse.map(y => el('button', { role: 'option', 'aria-selected': String(y === na), onclick: () => { vybrat(y); zakryt(); } }, YAZYKI[y])));
+      m.append(spis); spis.querySelector('[aria-selected=true]').scrollIntoView({ block: 'nearest' });
+      addEventListener('pointerdown', mimo, true); addEventListener('keydown', esc);
+    };
+    const otmena = () => clearTimeout(t);
+    k.addEventListener('pointerdown', e => { dolgo = false; if (e.button) return; t = setTimeout(() => { dolgo = true; navigator.vibrate?.(15); otkryt(); }, 450); });
+    for (const x of ['pointerup', 'pointerleave', 'pointercancel']) k.addEventListener(x, otmena);
+    k.addEventListener('contextmenu', e => { e.preventDefault(); otmena(); dolgo = true; otkryt(); });
+    k.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { e.preventDefault(); otkryt(); spis.querySelector('button').focus(); } });
+    k.addEventListener('click', e => { if (dolgo && e.detail) { dolgo = false; return; } if (spis) { zakryt(); return; } vybrat(na === 'el' ? 'en' : 'el'); });
+    k.append(img); ris(); return m;
+  }
+
   function ekranPerevod() {
     const pole = (id, k, svojstva) => el('textarea', { id, rows: 1, maxlength: k === 'tekst' ? 3000 : 500, ...svojstva,
       oninput: e => { vvod[k] = e.target.value; rost(e.target); risKnopku(); },
       onkeydown: e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || (k === 'kontekst' && !e.shiftKey))) { e.preventDefault(); perevesti(); } } });
-    const yaz = el('div', { class: 'yazyki', role: 'group', 'aria-label': 'Языки' });
-    const risYaz = () => yaz.replaceChildren(...nedavnie().map(y => el('button', { 'aria-pressed': String(y === na), onclick: () => { vybratYazyk(y); risYaz(); } }, para(y))),
-      el('select', { 'aria-label': 'Другой язык', onchange: e => { vybratYazyk(e.target.value); risYaz(); } },
-        el('option', { value: '', selected: true, disabled: true }, '…'), Object.entries(YAZYKI).filter(([y]) => !nedavnie().includes(y)).map(([y, t]) => el('option', { value: y }, t))));
-    risYaz();
-    $('mesto').replaceChildren(yaz);
+    $('mesto').replaceChildren(flag());
     $('ekran').replaceChildren(
       el('div', { class: 'vvod' }, pole('tekst', 'tekst', { 'aria-label': 'Фраза или вопрос', placeholder: 'фраза' }),
         el('div', { class: 'kont' }, pole('kontekst', 'kontekst', { 'aria-label': 'Контекст', placeholder: 'контекст', enterkeyhint: 'go' }))),
-      el('div', { class: 'delo' }, el('button', { class: 'btn glavnaya', id: 'perevesti', onclick: perevesti }, 'Перевести'),
+      el('div', { class: 'delo' }, el('button', { class: 'btn glavnaya', id: 'perevesti', onclick: () => perevesti() }, 'Перевести'),
         el('button', { class: 'btn kvadrat', id: 'ochistit', 'aria-label': 'Новая фраза', onclick: () => { nomer++; zanyat = false; vvod = { tekst: '', kontekst: '' }; tek = kusok = null; oshibka = ''; otkryto.clear(); ekranPerevod(); $('tekst').focus(); } }, znak('novaya'))),
       el('section', { id: 'otvet', 'aria-live': 'polite' }));
     for (const k of ['tekst', 'kontekst']) { $(k).value = vvod[k]; rost($(k)); }
@@ -267,13 +291,34 @@
 
   /* --- настройки --- */
   const dollar = x => '$' + Number(x).toFixed(2);
+  function spravka() {
+    const p = (...t) => el('p', {}, ...t), b = t => el('strong', {}, t), rodnoj = YAZYKI[MOY].toLowerCase();
+    const knopka = (z, t) => el('p', { class: 'spravkaZnak' }, znak(z), el('span', {}, t));
+    return el('details', { class: 'blok spravka' }, el('summary', {}, 'О программе'),
+      p('Google Translate удобен, когда нужно быстро понять текст. Здесь задача другая: сказать так, как сказал бы носитель языка, и понять, почему именно так.'),
+      el('h2', {}, 'Чем отличается'),
+      p(b('Контекст. '), 'Напишите, кому и в какой ситуации Вы это говорите. От этого зависит перевод.'),
+      p(b('Варианты. '), 'Их до четырёх, если между ними есть разница: обычный, с упрёком, на «Вы».'),
+      p(b('Объяснения. '), 'Коротко о том, когда так говорят и что услышит собеседник. Язык запоминается по ходу дела.'),
+      p(b('Прямота. '), 'Если такой оттенок в языке не передают, программа об этом скажет. Она может и ошибиться: важное перепроверяйте.'),
+      el('h2', {}, 'Как пользоваться'),
+      p(b('Флажок'), ' показывает, на какой язык переводим. Нажатие меняет греческий и английский, долгое нажатие открывает все языки.'),
+      p(b('Язык фразы'), ` определяется сам. Фраза на языке флажка переводится на ${rodnoj}. Если язык определён неверно, нажмите на направление над ответом, например «Ру → Эл».`),
+      p(b('Вопросы'), ' тоже можно писать: «как поздравить с именинами?»'),
+      p(b('Подсказки с плюсом'), ' под ответом уточняют контекст одним нажатием.'),
+      knopka('vniz', 'похожие фразы, разбор слов и правило'), knopka('zvuk', 'послушать'), knopka('kopiya', 'скопировать'), knopka('zvezda', 'в избранное'),
+      ya.uchit && knopka('uchit', 'учить в Экмафиси'), knopka('istoriya', 'прошлые переводы, открываются и без связи'),
+      p('Обновляется программа сама.'),
+      el('h2', {}, 'Установка на iPhone'),
+      el('ol', {}, el('li', {}, 'Откройте эту страницу в Safari и нажмите «Поделиться» (если кнопки не видно, сначала «···» рядом с адресом).'),
+        el('li', {}, 'Прокрутите список вниз до «На экран „Домой“», включите «Открыть как веб-приложение» и нажмите «Добавить».')));
+  }
+
   function ekranNastrojki() {
     const lyudi = el('div', { class: 'blok' }, el('p', { class: 'zhdu' }, 'Загружаю'));
     $('mesto').replaceChildren(el('h1', {}, 'Настройки'));
     $('ekran').replaceChildren(...[
-      el('div', { class: 'blok' }, el('label', {}, 'Мой язык',
-        el('select', { class: 'pole', onchange: e => pisat('moy', e.target.value) }, Object.entries(YAZYKI).map(([y, t]) => el('option', { value: y, selected: y === chitat('moy', 'ru') }, t))))),
-      ya.admin && lyudi,
+      spravka(), ya.admin && lyudi,
       el('div', { class: 'blok' }, el('p', { class: 'myagko' }, 'Фразы и контекст обрабатывает Claude (Anthropic). Историю видите только Вы.'),
         el('div', { class: 'ryad' }, el('span', {}, email), el('button', { class: 'ssylka', onclick: vyjti }, 'Выйти')))].filter(Boolean));
     if (!ya.admin) return;
@@ -338,14 +383,29 @@
     istoriya = chitat('istoriya', []); na = chitat('na', 'el');
     const prinyato = sessionStorage.getItem('perevod.podelilis');
     if (prinyato) { vvod.tekst = prinyato.slice(0, 3000); sessionStorage.removeItem('perevod.podelilis'); }
-    $('prilozhenie').hidden = false; idti('perevod'); podtyanut();
+    /* после обновления — на том же месте: введённое, ответ и раздел */
+    const mesto = chitat('mesto', null); pisat('mesto', null);
+    if (mesto && !prinyato) { vvod = mesto.vvod; tek = istoriya.find(h => h.id === mesto.tek) || null; }
+    $('prilozhenie').hidden = false; idti(mesto && !prinyato ? mesto.vkladka : 'perevod'); podtyanut();
   })();
 
-  /* новая версия ставится, пока приложение свёрнуто, чтобы не прервать работу */
+  /* Обновление по воздуху, как у «Словаря»: новая версия скачивается сама (при открытии, уходя, возвращаясь и раз в полчаса)
+     и включается, когда приложение свернули или вернулись в него. Во время перевода и озвучки не включается. */
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').then(reg => document.addEventListener('visibilitychange', () => reg.update().catch(() => {}))).catch(() => {});
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      const upd = () => reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', upd); setInterval(upd, 30 * 60e3);
+    }).catch(() => {});
     let bylo = !!navigator.serviceWorker.controller, nova = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (bylo) nova = true; bylo = true; });
-    document.addEventListener('visibilitychange', () => { if (nova && document.hidden && !zanyat && !vvod.tekst) location.reload(); });
+    const vklyuchit = () => {
+      if (!nova || zanyat || (zvuk && !zvuk.paused) || [...otkryto.values()].some(s => s.zhdu)) return;
+      nova = false; if (uid && !$('prilozhenie').hidden) pisat('mesto', { vvod, tek: tek && tek.id, vkladka });
+      location.reload();
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!bylo) { bylo = true; return; }  /* первая установка — не обновление */
+      nova = true; if (document.hidden) vklyuchit();
+    });
+    document.addEventListener('visibilitychange', vklyuchit);
   }
 })();
