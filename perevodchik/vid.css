@@ -1,0 +1,87 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font: var(--t-m)/1.45 var(--f-ui); -webkit-text-size-adjust: 100%; overflow-wrap: break-word; }
+h1, h2, p, ul { margin: 0; padding: 0; } ul { list-style: none; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.myagko { color: var(--muted); font-size: var(--t-s); }
+.oshibka { color: var(--r); }
+.btn { min-height: 48px; padding: 0 var(--s4); border: 1px solid var(--line); border-radius: var(--r-m); background: var(--card); font-weight: 600; }
+.btn:active { background: var(--press); }
+.btn.glavnaya { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn:disabled { opacity: .5; cursor: default; }
+.ssylka { border: 0; background: none; padding: 0; min-height: 44px; color: var(--accent); font-weight: 600; text-align: left; text-decoration: none; display: inline-flex; align-items: center; }
+
+.vhod { min-height: 100dvh; max-width: 24em; margin: 0 auto; padding: var(--s5); display: grid; gap: var(--s4); align-content: center; text-align: center; }
+.vhod h1 { font: 600 var(--t-3xl)/1.1 var(--f-el); }
+
+#shapka, #ekran { max-width: 592px; margin: 0 auto; padding-inline: var(--s4); }
+#shapka { display: flex; align-items: center; gap: var(--s1); padding-top: max(var(--s2), env(safe-area-inset-top)); min-height: 60px; }
+#mesto { flex: 1; min-width: 0; } #mesto h1 { font: 600 var(--t-xl)/1.2 var(--f-el); }
+#nazad { margin-left: -12px; } #vkladki { display: flex; margin-right: -11px; }
+#vkladki [aria-current] { color: var(--accent); }
+#ekran { padding-top: var(--s1); padding-bottom: calc(var(--s6) + env(safe-area-inset-bottom)); }
+.karta { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-l); }
+
+/* ввод */
+.vvod { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-l); }
+.vvod:focus-within { border-color: var(--accent); }
+.vvod textarea { display: block; width: 100%; border: 0; outline: 0; resize: none; background: none; padding: var(--s4); }
+#tekst { font: 400 var(--t-xl)/1.35 var(--f-el); min-height: 92px; max-height: 45dvh; }
+.kont { border-top: 1px solid var(--line); padding-top: var(--s2); }
+#kontekst { padding-top: var(--s2); padding-bottom: var(--s4); min-height: 48px; max-height: 25dvh; }
+textarea::placeholder { color: var(--muted); opacity: 1; }
+.delo { display: flex; gap: var(--s2); margin-top: var(--s3); align-items: center; }
+.delo .glavnaya { flex: 1; }
+.kvadrat { width: 48px; padding: 0; display: grid; place-items: center; color: var(--muted); }
+.yazyki { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.yazyki button, .yazyki select { flex: none; min-height: 44px; border: 0; border-radius: var(--r-full); background: none; padding: 0 var(--s3); color: var(--muted); font-weight: 600; }
+.yazyki [aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.yazyki select { padding: 0 var(--s2); width: 40px; appearance: none; text-align: center; }
+
+/* ответ */
+#otvet { margin-top: var(--s4); display: grid; gap: var(--s3); }
+.glavnoe { font-size: var(--t-m); }
+.variant { padding: var(--s3) var(--s4) var(--s1); } .variant + .variant { border-top: 1px solid var(--line); }
+.metka { color: var(--muted); font-size: var(--t-s); font-weight: 600; }
+.fraza { font: 400 var(--t-2xl)/1.25 var(--f-el); color: var(--ink); margin: 2px 0 var(--s1); white-space: pre-wrap; }
+.variant.dlinnyj .fraza { font-size: var(--t-l); line-height: 1.5; }
+.fraza.malaya { font-size: var(--t-l); }
+.knopki { display: flex; align-items: center; gap: var(--s1); margin-left: -11px; }
+.ikonka { width: 44px; height: 44px; border: 0; background: none; color: var(--muted); display: grid; place-items: center; border-radius: var(--r-m); }
+.ikonka:active { background: var(--press); } .ikonka:disabled { opacity: .4; }
+.znak { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ikonka[aria-pressed="true"] { color: var(--accent); } .ikonka[aria-pressed="true"] .znak { fill: currentColor; }
+.raskr .znak { transition: transform .2s; } .raskr[aria-expanded="true"] .znak { transform: rotate(180deg); }
+.utoch div { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.utoch button { min-height: 44px; border: 1px solid var(--accent); border-radius: var(--r-full); background: none; color: var(--accent); padding: 6px var(--s4); font-weight: 600; text-align: left; }
+.utoch button:active { background: var(--accent-soft); }
+.raskrytie { background: var(--accent-soft); border-radius: var(--r-m); padding: var(--s4); margin: var(--s1) 0 var(--s3); display: grid; gap: var(--s4); }
+.raskrytie h2 { font-size: var(--t-s); font-weight: 700; margin-bottom: var(--s1); }
+.raskrytie li + li { margin-top: var(--s3); }
+.slova li { display: grid; } .slova li + li { margin-top: var(--s2); }
+.slova a, .slova b { font: 600 var(--t-l)/1.3 var(--f-el); color: var(--accent); }
+.slova b { color: var(--ink); }
+.zhdu { color: var(--muted); }
+.zhdu::after { content: ''; display: inline-block; width: 1.2em; text-align: left; animation: tochki 1.2s steps(1) infinite; }
+@keyframes tochki { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+@media (prefers-reduced-motion: reduce) { .zhdu::after { animation: none; content: '...'; } }
+
+/* списки */
+.poisk, .pole { width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--card); padding: 0 var(--s4); }
+#spisok { margin-top: var(--s3); } #spisok > .myagko { padding: var(--s4); }
+.zapis + .zapis { border-top: 1px solid var(--line); }
+.zapis { padding-left: var(--s4); display: flex; align-items: flex-start; }
+.zapis > button:first-child { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: var(--s3) 0; }
+.zapis .fraza { font-size: var(--t-l); color: var(--accent); }
+.zapis span { display: block; }
+.zapis .ubrat { flex: none; margin: 2px; } .polnaya { color: var(--accent); } .polnaya .znak { fill: currentColor; }
+.blok { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-l); padding: var(--s4); display: grid; gap: var(--s3); margin-top: var(--s3); }
+.blok h2 { font-size: var(--t-m); }
+.blok label { display: grid; gap: var(--s1); }
+.ryad { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
+.ryad > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.forma { display: grid; gap: var(--s2); }
+#soobshchenie { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 32px); background: var(--ink); color: var(--paper); border-radius: var(--r-m); padding: var(--s3) var(--s4); font-size: var(--t-s); }

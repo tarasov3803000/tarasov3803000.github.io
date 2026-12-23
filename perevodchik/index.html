@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Переводчик</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f151c" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Переводчик">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<script>
+/* размер шрифта и тема — те же, что выбраны в Экмафиси и «Словаре» на этом устройстве */
+try {
+  document.documentElement.style.setProperty('--up', (+localStorage.getItem('ekmafisi-up') || 0) + 'px');
+  const t = localStorage.getItem('slovar-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+} catch (e) {}
+</script>
+<link rel="stylesheet" href="tokeny.css">
+<link rel="stylesheet" href="vid.css">
+</head>
+<body>
+<main id="vhod" class="vhod" hidden>
+  <h1>Переводчик</h1>
+  <p id="vhodTekst"></p>
+  <button class="btn glavnaya" id="vojti">Войти через Google</button>
+  <button class="btn" id="vyjtiVhod" hidden>Войти с другим адресом</button>
+  <p class="oshibka" id="vhodOshibka" role="alert"></p>
+</main>
+
+<div id="prilozhenie" hidden>
+  <header id="shapka">
+    <button class="ikonka" id="nazad" aria-label="К переводу"></button>
+    <div id="mesto"></div>
+    <nav id="vkladki" aria-label="Разделы">
+      <button class="ikonka" data-v="istoriya" aria-label="История"></button>
+      <button class="ikonka" data-v="izbrannoe" aria-label="Избранное"></button>
+      <button class="ikonka" data-v="nastrojki" aria-label="Настройки"></button>
+    </nav>
+  </header>
+  <main id="ekran"></main>
+</div>
+<div id="soobshchenie" role="status" hidden></div>
+
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="json-kusok.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
