@@ -240,14 +240,20 @@
     k.append(img); ris(); return m;
   }
 
+  /* «Перевод по Enter» (галочка в настройках). Ловим сам перенос строки, а не клавишу: Enter, которым принимают подсказку клавиатуры,
+     переноса не даёт, а перенос без клавиши — это диктовка. Та же фраза второй раз не переводится: запрос платный. */
+  let klavisha = null;
+  const poEnter = () => { if (tek && tek.tekst === vvod.tekst.trim() && tek.kontekst === vvod.kontekst.trim() && tek.na === na) return; perevesti(); };
   function ekranPerevod() {
     const pole = (id, k, svojstva) => el('textarea', { id, rows: 1, maxlength: k === 'tekst' ? 3000 : 500, ...svojstva,
       oninput: e => { vvod[k] = e.target.value; rost(e.target); risKnopku(); },
-      onkeydown: e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || (k === 'kontekst' && !e.shiftKey))) { e.preventDefault(); perevesti(); } } });
+      onkeydown: e => { klavisha = e; if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing) { e.preventDefault(); if (!e.repeat) poEnter(); } },
+      onkeyup: () => { klavisha = null; },
+      onbeforeinput: e => { if (e.inputType !== 'insertLineBreak' || !klavisha || klavisha.shiftKey || !chitat('enter', true)) return; e.preventDefault(); if (!klavisha.repeat) poEnter(); } });
     $('mesto').replaceChildren(flag());
     $('ekran').replaceChildren(
-      el('div', { class: 'vvod' }, pole('tekst', 'tekst', { 'aria-label': 'Фраза или вопрос', placeholder: 'фраза' }),
-        el('div', { class: 'kont' }, pole('kontekst', 'kontekst', { 'aria-label': 'Контекст', placeholder: 'контекст', enterkeyhint: 'go' }))),
+      el('div', { class: 'vvod' }, pole('tekst', 'tekst', { 'aria-label': 'Фраза или вопрос', placeholder: 'фраза', enterkeyhint: chitat('enter', true) ? 'go' : 'enter' }),
+        el('div', { class: 'kont' }, pole('kontekst', 'kontekst', { 'aria-label': 'Контекст', placeholder: 'контекст', enterkeyhint: chitat('enter', true) ? 'go' : 'enter' }))),
       el('div', { class: 'delo' }, el('button', { class: 'btn glavnaya', id: 'perevesti', onclick: () => perevesti() }, 'Перевести'),
         el('button', { class: 'btn kvadrat', id: 'ochistit', 'aria-label': 'Новая фраза', onclick: () => { nomer++; zanyat = false; vvod = { tekst: '', kontekst: '' }; tek = kusok = null; oshibka = ''; otkryto.clear(); ekranPerevod(); $('tekst').focus(); } }, znak('novaya'))),
       el('section', { id: 'otvet', 'aria-live': 'polite' }));
@@ -314,13 +320,19 @@
         el('li', {}, 'Прокрутите список вниз до «На экран „Домой“», включите «Открыть как веб-приложение» и нажмите «Добавить».')));
   }
 
+  const podskazka = () => { const da = $('enter').checked, mysh = matchMedia('(pointer: fine)').matches, mak = /Mac/.test(navigator.platform);
+    $('enterPodskazka').textContent = da ? (mysh ? 'Новая строка: Shift+Enter.' : 'Enter переводит, а не начинает новую строку.') : (mysh ? `Enter начинает новую строку. Перевод: ${mak ? '⌘' : 'Ctrl'}+Enter.` : 'Enter начинает новую строку.'); };
   function ekranNastrojki() {
     const lyudi = el('div', { class: 'blok' }, el('p', { class: 'zhdu' }, 'Загружаю'));
     $('mesto').replaceChildren(el('h1', {}, 'Настройки'));
     $('ekran').replaceChildren(...[
-      spravka(), ya.admin && lyudi,
+      spravka(),
+      el('div', { class: 'blok' }, el('label', { class: 'galochka' }, el('input', { type: 'checkbox', id: 'enter', checked: chitat('enter', true), onchange: e => { pisat('enter', e.target.checked); podskazka(); } }), 'Перевод по Enter'),
+        el('p', { class: 'myagko', id: 'enterPodskazka' })),
+      ya.admin && lyudi,
       el('div', { class: 'blok' }, el('p', { class: 'myagko' }, 'Фразы и контекст обрабатывает Claude (Anthropic). Историю видите только Вы.'),
         el('div', { class: 'ryad' }, el('span', {}, email), el('button', { class: 'ssylka', onclick: vyjti }, 'Выйти')))].filter(Boolean));
+    podskazka();
     if (!ya.admin) return;
     const obnovit = async p => {
       const { data, error } = await sb.rpc('perevod_admin', { p: p || {} });
