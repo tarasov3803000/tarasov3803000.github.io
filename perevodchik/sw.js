@@ -1,5 +1,5 @@
 /* Оболочка в кэше: приложение открывается и без связи. VERSION ставит sobrat.sh по содержимому файлов. */
-const VERSION = '2265b28391', KESH = 'perevodchik-' + VERSION;
+const VERSION = 'f911d01d87', KESH = 'perevodchik-' + VERSION;
 const FILES = ['./', 'index.html', 'tokeny.css', 'vid.css', 'config.js', 'json-kusok.js', 'main.js', 'ustanovka.js', 'ustanovka/index.html', 'vendor/supabase.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'flagi/el.svg', 'flagi/en.svg'];
 const SHRIFTY = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
@@ -12,7 +12,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open(KESH).then(c => c.match(r.mode !== 'navigate' ? r : /\/ustanovka(\/|$)/.test(u.pathname) ? 'ustanovka/index.html' : 'index.html', { ignoreSearch: true })).then(async x => {
       if (x) return x;
       const o = await fetch(r);
-      if (o.ok && u.pathname.includes('/flagi/')) (await caches.open(KESH)).put(r, o.clone());  /* флаг выбранного языка — и без связи */
+      if (o.ok && /\/(flagi|vendor)\//.test(u.pathname)) (await caches.open(KESH)).put(r, o.clone());  /* флаг выбранного языка и распаковщик HEIC — один раз из сети */
       return o;
     }));
   } else if (SHRIFTY.test(r.url)) {

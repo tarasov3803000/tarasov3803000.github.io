@@ -11,7 +11,8 @@
   /* родной язык — из языков телефона. Экран русский, поэтому русский в их списке важнее первого места, а один английский родным не считается */
   const MOY = (() => { const l = (navigator.languages || []).map(x => x.slice(0, 2)); return l.includes('ru') ? 'ru' : l.find(x => x !== 'en' && YAZYKI[x]) || 'ru'; })();
   const ZNAK = { zvuk: 'M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12', kopiya: 'M9 9h11v11H9zM5 15H4V4h11v1', zvezda: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.8l-5.3 2.9 1.1-5.9L3.5 9.7l5.9-.8z', vniz: 'M6 9l6 6 6-6',
-    uchit: 'M2 9.5L12 5l10 4.5L12 14zM6 11.5V16c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8v-4.5M22 9.5V15', novaya: 'M12 5v14M5 12h14', nazad: 'M15 5l-7 7 7 7', ubrat: 'M7 7l10 10M17 7L7 17',
+    uchit: 'M2 9.5L12 5l10 4.5L12 14zM6 11.5V16c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8v-4.5M22 9.5V15', novaya: 'M12 5v14M5 12h14',
+    kamera: 'M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM15.5 13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z', galereya: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM4 16l4.5-4.5 4 4 2.5-2.5 5 5M16.7 9a1.2 1.2 0 1 1-2.4 0 1.2 1.2 0 0 1 2.4 0z', nazad: 'M15 5l-7 7 7 7', ubrat: 'M7 7l10 10M17 7L7 17',
     istoriya: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 7v5l3 2', nastrojki: 'M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z' };
   function znak(k) {
     const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
@@ -82,6 +83,29 @@
     if (vkladka === 'istoriya' || vkladka === 'izbrannoe') spisok();
   }
   function zapomnit(h) { istoriya = [h, ...istoriya.filter(x => x.id !== h.id)]; pisat('istoriya', istoriya); }
+
+  /* «Учить»: что уже добавлено, знает сама «Проверка» Экмафиси (settings → primery), поэтому шапочка горит и на другом устройстве,
+     и у добавленного раньше, и гаснет, если фразу убрали там. Копия — на устройстве, для работы без связи */
+  let uchu = new Set();
+  const uchKlyuch = (y, t) => y + '|' + t;
+  async function podtyanutUchu() {
+    if (!navigator.onLine) return;
+    const { data, error } = await sb.from('settings').select('el:data->primery->v,en:data->primery-en->v').eq('user_id', uid).maybeSingle();
+    if (error || uchuZhdu) return;
+    uchu = new Set(['el', 'en'].flatMap(y => (Array.isArray(data?.[y]) ? data[y] : []).map(x => uchKlyuch(y, x.f))));
+    pisat('uchu', [...uchu]);
+    if (vkladka === 'perevod' || vkladka === 'foto') risOtvet();
+  }
+  let uchuZhdu = 0;
+  async function uchit(h, v, y) {
+    const k = uchKlyuch(y, v.t), ubrat = uchu.has(k);
+    const stavit = da => { da ? uchu.add(k) : uchu.delete(k); pisat('uchu', [...uchu]); pererisovat(); };
+    stavit(!ubrat); uchuZhdu++;
+    const { error } = await sb.rpc('perevod_uchit', { p_lang: y, p_f: v.t, p_ru: poRusski(h, v), ...(ubrat ? { p_ubrat: true } : {}) });
+    uchuZhdu--;
+    if (error) { stavit(ubrat); skazat('Не сохранилось. Проверьте связь.'); return; }
+    skazat(ubrat ? 'Убрано из «Проверки» Экмафиси' : 'Добавлено в «Проверку» Экмафиси');
+  }
 
   /* избранное: [{ t, metka, uchit }] у записи; одна фраза — одна строка */
   const izbrano = (h, t) => h.izbr.find(x => x.t === t);
@@ -174,11 +198,7 @@
         const ok = await izbr(h, zv ? h.izbr.filter(x => x.t !== v.t) : [...h.izbr, { t: v.t, metka: v.metka, yazyk: y }]);
         if (ok) pererisovat();
       } }, znak('zvezda')),
-      uchebnyj && ya.uchit && el('button', { class: 'ikonka', 'aria-label': 'Учить', onclick: async e => {
-        const b = e.currentTarget; b.disabled = true;
-        const { error } = await sb.rpc('perevod_uchit', { p_lang: y, p_f: v.t, p_ru: poRusski(h, v) });
-        b.disabled = false; skazat(error ? 'Не добавилось. Проверьте связь.' : 'Добавлено в «Проверку» Экмафиси');
-      } }, znak('uchit')));
+      uchebnyj && ya.uchit && el('button', { class: 'ikonka', 'aria-label': 'Учить', 'aria-pressed': String(uchu.has(uchKlyuch(y, v.t))), onclick: () => uchit(h, v, y) }, znak('uchit')));
   }
 
   function risRaskrytie(h, t, y) {
@@ -207,6 +227,7 @@
 
   function risOtvet() {
     const m = $('otvet'); if (!m) return;
+    if (vkladka === 'foto') { risFoto(m); return; }
     const o = tek ? tek.otvet : kusok, deti = [];
     if (oshibka) deti.push(el('p', { class: 'oshibka', role: 'alert' }, oshibka));
     if (zanyat && !o?.glavnoe && !o?.varianty?.length) deti.push(el('p', { class: 'zhdu' }, 'Подбираю перевод'));
@@ -231,7 +252,7 @@
     }
     m.replaceChildren(...deti); m.setAttribute('aria-busy', String(zanyat));
   }
-  const risKnopku = () => { const b = $('perevesti'); if (b) { b.disabled = zanyat || !vvod.tekst.trim(); b.textContent = zanyat ? 'Перевожу' : 'Перевести'; } if ($('ochistit')) $('ochistit').hidden = !(vvod.tekst || vvod.kontekst); };
+  const risKnopku = () => { const b = $('perevesti'); if (b) { b.disabled = zanyat || !vvod.tekst.trim(); b.textContent = zanyat ? 'Перевожу' : 'Перевести'; } const pusto = !(vvod.tekst || vvod.kontekst); if ($('ochistit')) $('ochistit').hidden = pusto; document.querySelectorAll('.delo .foto').forEach(x => { x.hidden = !pusto; }); };
   const rost = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
 
   /* Флажок — язык, на который переводим; исходный распознаёт сервер. Нажатие: два языка из настроек, по умолчанию греческий ⇄ английский
@@ -264,7 +285,130 @@
      переноса не даёт, а перенос без клавиши — это диктовка. Та же фраза второй раз не переводится: запрос платный. */
   let klavisha = null;
   const poEnter = () => { if (tek && tek.tekst === vvod.tekst.trim() && tek.kontekst === vvod.kontekst.trim() && tek.na === na) return; perevesti(); };
+
+  /* --- перевод по фото. Снимок сжимается здесь же, уходит модели и нигде не хранится: в истории только текст.
+     Запись истории — того же вида, что у фразы: t — на чужом языке (слушать, учить), doslovno — на своём --- */
+  let snimok = null;        /* { url, b64 } — пока открыт */
+  let vybor = 0;            /* когда открыли камеру или галерею: приложение уходит в фон, и обновляться в это время нельзя */
+  const kuski = new Set();  /* раскрытые куски страницы */
+  const STORONA = 2000;     /* длинная сторона, px: мелкий шрифт страницы ещё читается */
+  function vybrat(kamera) {
+    const f = el('input', { type: 'file', accept: 'image/*', capture: kamera && 'environment', hidden: true });
+    const konec = () => { vybor = 0; f.remove(); };
+    f.onchange = () => { const x = f.files[0]; konec(); if (x) perevestiFoto(x); };
+    f.oncancel = konec;
+    document.body.append(f); vybor = Date.now(); f.click();  /* в документе: иначе айфон может потерять ответ камеры */
+  }
+  const fotoKnopki = klass => [matchMedia('(any-pointer: coarse)').matches && el('button', { class: klass, 'aria-label': 'Снять камерой', onclick: () => vybrat(true) }, znak('kamera')),
+    el('button', { class: klass, 'aria-label': 'Выбрать снимок', onclick: () => vybrat(false) }, znak('galereya'))];
+  const kartinka = url => new Promise((ok, net) => { const i = new Image(); i.onload = () => ok(i); i.onerror = net; i.src = url; });
+  const skript = src => new Promise((ok, net) => { const s = el('script', { src, onload: ok, onerror: () => { s.remove(); net(); } }); document.head.append(s); });
+  /* HEIC айфон открывает сам, Chrome не умеет: тогда разово загружается распаковщик (2 МБ) */
+  async function izHeic(blob) {
+    if (!window.libheif) await skript('vendor/libheif.js');
+    const L = typeof libheif === 'function' ? await libheif() : libheif, o = new L.HeifDecoder().decode(await blob.arrayBuffer())[0];
+    if (!o) throw new Error('heic');
+    const c = el('canvas', { width: o.get_width(), height: o.get_height() }), g = c.getContext('2d'), d = g.createImageData(c.width, c.height);
+    await new Promise((ok, net) => o.display(d, x => x ? ok() : net(new Error('heic'))));
+    g.putImageData(d, 0, 0); return c;
+  }
+  /* любой снимок → JPEG, повёрнутый как надо (поворот из EXIF браузер учитывает сам, drawImage берёт уже повёрнутое) */
+  async function szhat(blob) {
+    const url = URL.createObjectURL(blob);
+    try {
+      const k = await kartinka(url).catch(async () => {
+        const n = new TextDecoder('latin1').decode(await blob.slice(4, 32).arrayBuffer());
+        if (!/^ftyp.*(hei|hev|mif|msf)/s.test(n)) throw new Error('ne snimok');
+        return izHeic(blob);
+      });
+      const w = k.naturalWidth || k.width, h = k.naturalHeight || k.height, m = Math.min(1, STORONA / Math.max(w, h));
+      const c = el('canvas', { width: Math.max(1, Math.round(w * m)), height: Math.max(1, Math.round(h * m)) }), g = c.getContext('2d');
+      g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(k, 0, 0, c.width, c.height);
+      const j = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .85));
+      const b64 = await new Promise((ok, net) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = net; r.readAsDataURL(j); });
+      return { url: URL.createObjectURL(j), b64 };
+    } finally { URL.revokeObjectURL(url); }
+  }
+  function brosit() { if (snimok?.url) URL.revokeObjectURL(snimok.url); snimok = null; kuski.clear(); otkryto.clear(); nomer++; zanyat = false; tek = kusok = null; oshibka = ''; }
+  async function perevestiFoto(fajl) {
+    brosit();
+    const n = nomer;
+    zanyat = true; idti('foto');
+    let s;
+    try { s = await szhat(fajl); } catch (e) { if (n === nomer) { zanyat = false; oshibka = 'Этот файл не открылся как снимок. Попробуйте другой.'; risOtvet(); } return; }
+    if (n !== nomer) { URL.revokeObjectURL(s.url); return; }
+    snimok = s; otpravit();
+  }
+  async function otpravit() {
+    const n = ++nomer;
+    zanyat = true; oshibka = ''; kusok = null; risKadr(); risOtvet();
+    try {
+      const h = await zapros({ action: 'foto', snimok: snimok.b64, na: na !== MOY ? na : para().find(y => y !== MOY), moy: MOY }, k => { if (n === nomer) { kusok = izFoto(k); risKadr(); risOtvet(); } });
+      zapomnit(h);
+      if (n === nomer) tek = h;
+    } catch (e) { if (n === nomer) oshibka = e.message; podtyanut(); }
+    if (n !== nomer) return;
+    zanyat = false; kusok = null; risKadr(); risOtvet();
+  }
+  /* недописанный ответ модели — в тот же вид, что и запись истории (на сервере это делает vZapis) */
+  function izFoto(k) {
+    if (!k) return null;
+    const svoj = k.iz === MOY;
+    return { iz: k.iz, yazyk: svoj ? k.na : k.iz, glavnoe: k.glavnoe, foto: { nazvanie: k.nazvanie, vid: k.vid, na: k.na },
+      varianty: (k.bloki || []).filter(b => b.original && b.perevod).map(b => ({ vid: b.vid, t: svoj ? b.perevod : b.original, doslovno: svoj ? b.original : b.perevod })) };
+  }
+  function ekranFoto() {
+    $('mesto').replaceChildren();
+    $('ekran').replaceChildren(el('div', { id: 'kadr', hidden: true }), el('section', { id: 'otvet', 'aria-live': 'polite' }));
+    risKadr(); risOtvet();
+  }
+  function risKadr() {
+    const k = $('kadr'); if (!k) return;
+    k.hidden = !snimok && !zanyat;
+    k.className = 'kadr' + (zanyat ? ' chitaet' : '') + ((tek?.otvet || kusok)?.foto.vid === 'stranica' ? ' nizkij' : '');
+    if (snimok && !k.firstChild) k.append(el('button', { 'aria-label': 'Показать снимок целиком', onclick: prosmotr }, el('img', { src: snimok.url, alt: '' })));
+  }
+  function prosmotr() {
+    const img = el('img', { src: snimok.url, alt: 'Снимок', onclick: e => { const k = img.classList.toggle('krupno'); if (k) { const r = [e.offsetX / img.clientWidth, e.offsetY / img.clientHeight]; requestAnimationFrame(() => d.scrollTo(img.scrollWidth * r[0] - innerWidth / 2, img.scrollHeight * r[1] - innerHeight / 2)); } } });
+    const d = el('dialog', { class: 'prosmotr', 'aria-label': 'Снимок', onclose: () => d.remove() }, img, el('button', { class: 'ikonka', 'aria-label': 'Закрыть', onclick: () => d.close() }, znak('ubrat')));
+    document.body.append(d); d.showModal();
+  }
+  function risFoto(m) {
+    const o = tek ? tek.otvet : kusok, deti = [], v = o?.varianty || [];
+    if (oshibka) deti.push(el('p', { class: 'oshibka', role: 'alert' }, oshibka), snimok && el('button', { class: 'btn', onclick: otpravit }, 'Ещё раз'));
+    const svoj = o && o.yazyk === o.foto.na;  /* снято на родном: чужой язык — перевод */
+    const perevod = x => svoj ? x.t : x.doslovno, original = x => svoj ? x.doslovno : x.t, yaP = o?.foto.na, yaO = o?.iz;
+    const vyveska = o && o.foto.vid === 'vyveska';
+    deti.push(el('div', { class: 'fotoRyad' },
+      o && YAZYKI[yaO] && YAZYKI[yaP] ? el('span', { class: 'naprav' }, kratko(yaO) + ' → ' + kratko(yaP)) : el('span', { class: 'naprav' }, zanyat && el('span', { class: 'zhdu' }, 'Читаю снимок')),
+      tek && !vyveska && el('button', { class: 'ikonka', 'aria-label': 'Копировать перевод', onclick: () => navigator.clipboard.writeText(v.map(perevod).join('\n')).then(() => skazat('Перевод скопирован'), () => skazat('Не скопировалось')) }, znak('kopiya')),
+      !zanyat && fotoKnopki('ikonka')));
+    const glavnoe = o?.glavnoe && el('p', { class: 'glavnoe' }, o.glavnoe);
+    /* название не повторяем, если с него же начинается сама страница */
+    const nazvanie = o && o.foto.nazvanie !== (v[0]?.vid === 'zagolovok' && perevod(v[0])) && o.foto.nazvanie;
+    if (o && !vyveska && (nazvanie || glavnoe)) deti.push(el('div', { class: 'sut' }, nazvanie && el('h2', {}, nazvanie), glavnoe));
+    if (v.length) deti.push(el('div', { class: 'karta' + (vyveska ? '' : ' stranica') }, v.map((x, i) => vyveska
+      ? el('article', { class: 'variant' }, el('p', { class: 'fraza', lang: yaP }, perevod(x)), el('p', { class: 'original', lang: yaO }, original(x)), tek && knopki(tek, x, o.yazyk, true), tek && otkryto.has(x.t) && risRaskrytie(tek, x.t, o.yazyk))
+      : kusokStranicy(x, i, perevod(x), original(x), yaP, yaO, o.yazyk))));
+    if (o && vyveska && v.length && glavnoe) deti.push(glavnoe);
+    if (zanyat && o && v.length) deti.push(el('p', { class: 'zhdu' }, 'Перевожу дальше'));
+    m.replaceChildren(...deti.filter(Boolean)); m.setAttribute('aria-busy', String(zanyat));
+  }
+  /* страница читается подряд на своём языке; нажатие на кусок открывает оригинал и кнопки. У короткой строки (блюдо, адрес) оригинал виден сразу */
+  function kusokStranicy(x, i, perevod, original, yaP, yaO, y) {
+    const raznoe = perevod !== original, otkr = kuski.has(i), korotko = x.vid === 'stroka' && original.length <= 80;
+    const nazhat = () => { otkr ? kuski.delete(i) : kuski.add(i); risOtvet(); $('otvet').querySelector(`[data-i="${i}"] .raskr`)?.focus({ preventScroll: true }); };
+    const mozhno = tek && raznoe;
+    return el('article', { class: 'kusok ' + x.vid, 'data-i': i },
+      el('div', { class: 'kusokTekst', onclick: () => mozhno && !getSelection().toString() && nazhat() },
+        el('div', {}, el('p', { lang: yaP }, perevod), raznoe && (korotko || otkr) && el('p', { class: 'original', lang: yaO }, original)),
+        mozhno && el('button', { class: 'raskr', 'aria-label': 'Оригинал и слова', 'aria-expanded': String(otkr), onclick: e => { e.stopPropagation(); nazhat(); } }, znak('vniz'))),
+      mozhno && otkr && el('div', { class: 'kusokDelo' }, knopki(tek, x, y), el('button', { class: 'ssylka', 'aria-expanded': String(otkryto.has(x.t)), onclick: () => raskryt(tek, x.t) }, 'Разобрать')),
+      mozhno && otkr && otkryto.has(x.t) && risRaskrytie(tek, x.t, y));
+  }
+
   function ekranPerevod() {
+    if (snimok || tek?.otvet.foto || (zanyat && !vvod.tekst.trim())) brosit();
     const pole = (id, k, svojstva) => el('textarea', { id, rows: 1, maxlength: k === 'tekst' ? 3000 : 500, ...svojstva,
       oninput: e => { vvod[k] = e.target.value; rost(e.target); risKnopku(); },
       onkeydown: e => { klavisha = e; if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing) { e.preventDefault(); if (!e.repeat) poEnter(); } },
@@ -275,12 +419,13 @@
       el('div', { class: 'vvod' }, pole('tekst', 'tekst', { 'aria-label': 'Фраза или вопрос', placeholder: 'фраза', enterkeyhint: chitat('enter', true) ? 'go' : 'enter' }),
         el('div', { class: 'kont' }, pole('kontekst', 'kontekst', { 'aria-label': 'Контекст', placeholder: 'контекст', enterkeyhint: chitat('enter', true) ? 'go' : 'enter' }))),
       el('div', { class: 'delo' }, el('button', { class: 'btn glavnaya', id: 'perevesti', onclick: () => perevesti() }, 'Перевести'),
-        el('button', { class: 'btn kvadrat', id: 'ochistit', 'aria-label': 'Новая фраза', onclick: () => { nomer++; zanyat = false; vvod = { tekst: '', kontekst: '' }; tek = kusok = null; oshibka = ''; otkryto.clear(); ekranPerevod(); $('tekst').focus(); } }, znak('novaya'))),
+        el('button', { class: 'btn kvadrat', id: 'ochistit', 'aria-label': 'Новая фраза', onclick: () => { nomer++; zanyat = false; vvod = { tekst: '', kontekst: '' }; tek = kusok = null; oshibka = ''; otkryto.clear(); ekranPerevod(); $('tekst').focus(); } }, znak('novaya')), fotoKnopki('btn kvadrat foto')),
       el('section', { id: 'otvet', 'aria-live': 'polite' }));
     for (const k of ['tekst', 'kontekst']) { $(k).value = vvod[k]; rost($(k)); }
     risKnopku(); risOtvet();
   }
   function otkrytZapis(h) {
+    if (h.otvet.foto) { brosit(); tek = h; idti('foto'); return; }
     nomer++; zanyat = false; oshibka = ''; tek = h; kusok = null; otkryto.clear(); vvod = { tekst: h.tekst, kontekst: h.kontekst }; na = h.na; history.back();
   }
 
@@ -293,9 +438,9 @@
     for (const h of istoriya) {
       const frazy = izb ? h.izbr : h.otvet.varianty.slice(0, 1);
       for (const v of frazy) {
-        if (q && !prosto([h.tekst, h.kontekst, v.t, ...(izb ? [] : h.otvet.varianty.map(x => x.t))].join(' ')).includes(q)) continue;
+        if (q && !prosto([h.tekst, h.kontekst, v.t, ...(izb ? [] : h.otvet.varianty.map(x => h.otvet.foto ? x.t + ' ' + x.doslovno : x.t))].join(' ')).includes(q)) continue;
         stroki.push(el('li', { class: 'zapis' },
-          el('button', { onclick: () => otkrytZapis(h) }, el('span', {}, h.tekst.slice(0, 160)), h.kontekst && el('span', { class: 'myagko' }, h.kontekst), el('span', { class: 'fraza', lang: h.otvet.yazyk }, v.t.slice(0, 200))),
+          el('button', { onclick: () => otkrytZapis(h) }, el('span', { class: h.otvet.foto && 'sFoto' }, h.otvet.foto && znak('kamera'), h.tekst.slice(0, 160)), h.kontekst && el('span', { class: 'myagko' }, h.kontekst), el('span', { class: 'fraza', lang: h.otvet.yazyk }, v.t.slice(0, 200))),
           el('button', { class: izb ? 'ikonka ubrat polnaya' : 'ikonka ubrat', 'aria-label': izb ? 'Убрать из избранного' : 'Удалить из истории', onclick: async () => {
             if (izb) { if (await izbr(h, h.izbr.filter(x => x.t !== v.t))) spisok(); return; }
             if (h.izbr.length && !confirm('Запись есть в избранном. Удалить и оттуда?')) return;
@@ -331,9 +476,10 @@
       p(b('Флажок'), ' показывает, на какой язык переводим. Нажатие меняет два Ваших языка, долгое нажатие открывает все. Свои два выберите в настройках.'),
       p(b('Язык фразы'), ` определяется сам. Фраза на языке флажка переводится на ${rodnoj}. Если язык определён неверно, нажмите на направление над ответом, например «Ру → Эл».`),
       p(b('Вопросы'), ' тоже можно писать: «как поздравить с именинами?»'),
+      p(b('Снимок'), ' вывески, меню или документа переводится целиком. Нажмите на кусок перевода, чтобы увидеть оригинал.'), knopka('kamera', 'снять камерой'), knopka('galereya', 'выбрать готовый снимок'),
       p(b('Подсказки с плюсом'), ' под ответом уточняют контекст одним нажатием.'),
       knopka('vniz', 'похожие фразы, разбор слов и правило'), knopka('zvuk', 'послушать'), knopka('kopiya', 'скопировать'), knopka('zvezda', 'в избранное'),
-      ya.uchit && knopka('uchit', 'учить в Экмафиси'), knopka('istoriya', 'прошлые переводы, открываются и без связи'),
+      ya.uchit && knopka('uchit', 'учить в Экмафиси; горит, пока фраза там'), knopka('istoriya', 'прошлые переводы, открываются и без связи'),
       p('Обновляется программа сама.'),
       el('h2', {}, 'Установка на iPhone'),
       el('ol', {}, el('li', {}, 'Откройте эту страницу в Safari и нажмите «Поделиться» (если кнопки не видно, сначала «···» рядом с адресом).'),
@@ -357,7 +503,7 @@
         el('p', { class: 'myagko', id: 'enterPodskazka' })),
       vyborPary(),
       ya.admin && lyudi,
-      el('div', { class: 'blok' }, el('p', { class: 'myagko' }, 'Фразы и контекст обрабатывает Claude (Anthropic). Историю видите только Вы.'),
+      el('div', { class: 'blok' }, el('p', { class: 'myagko' }, 'Фразы, контекст и снимки обрабатывает Claude (Anthropic). Сам снимок в истории не хранится, только его текст и перевод. Историю видите только Вы.'),
         el('div', { class: 'ryad' }, el('span', {}, email), el('button', { class: 'ssylka', onclick: vyjti }, 'Выйти')))].filter(Boolean));
     podskazka();
     if (!ya.admin) return;
@@ -378,10 +524,10 @@
     if (v !== 'perevod' && !history.state?.razdel) history.pushState({ razdel: true }, '');
     vkladka = v; $('nazad').hidden = v === 'perevod';
     document.querySelectorAll('#vkladki button').forEach(b => b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-    ({ perevod: ekranPerevod, istoriya: ekranSpisok, izbrannoe: ekranSpisok, nastrojki: ekranNastrojki })[v]();
+    ({ perevod: ekranPerevod, foto: ekranFoto, istoriya: ekranSpisok, izbrannoe: ekranSpisok, nastrojki: ekranNastrojki })[v]();
     scrollTo(0, 0);
   }
-  const pererisovat = () => vkladka === 'perevod' ? risOtvet() : spisok();
+  const pererisovat = () => vkladka === 'perevod' || vkladka === 'foto' ? risOtvet() : spisok();
   $('nazad').append(znak('nazad')); $('nazad').onclick = () => history.back();
   for (const b of document.querySelectorAll('#vkladki button')) { b.append(znak(b.dataset.v === 'izbrannoe' ? 'zvezda' : b.dataset.v)); b.onclick = () => b.dataset.v === vkladka ? history.back() : idti(b.dataset.v); }
   addEventListener('popstate', () => { if (uid && vkladka !== 'perevod') idti('perevod'); });
@@ -410,6 +556,7 @@
     kukaT = Date.now(); sb.functions.invoke('vhod', { body: {} }).then(({ data }) => { if (data?.klyuch) kuka(data.klyuch, 3600); }).catch(() => {});
   }
   document.addEventListener('visibilitychange', kukaPolozhit);
+  document.addEventListener('visibilitychange', () => { if (uid && !document.hidden) podtyanutUchu(); });
   async function vstavit(t) {
     const m = String(t || '').trim().match(/^ekmafisi-vhod:([\w-]{20,200})$/);
     $('vhodOshibka').textContent = '';
@@ -427,7 +574,7 @@
   async function vyjti() {
     if (!confirm('Выйти? На этом устройстве закроется и вход в Экмафиси.')) return;
     await sb.auth.signOut({ scope: 'local' });
-    localStorage.removeItem(klyuch('istoriya')); localStorage.removeItem(klyuch('ya'));
+    localStorage.removeItem(klyuch('istoriya')); localStorage.removeItem(klyuch('uchu')); localStorage.removeItem(klyuch('ya'));
     location.replace(location.pathname);
   }
   $('vyjtiVhod').onclick = vyjti;
@@ -454,13 +601,13 @@
       const ok = await uznat();
       if (!ya.dopusk) { vhodEkran(ok ? `Адреса ${email} нет в списке. Попросите Антона добавить его.` : 'Не удалось проверить доступ. Проверьте связь и откройте снова.', ok); if (!ok) $('vojti').hidden = true; return; }
     } else uznat().then(ok => { if (ok && !ya.dopusk) location.reload(); });
-    istoriya = chitat('istoriya', []); na = chitat('na', 'el');
+    istoriya = chitat('istoriya', []); uchu = new Set(chitat('uchu', [])); na = chitat('na', 'el');
     const prinyato = sessionStorage.getItem('perevod.podelilis');
     if (prinyato) { vvod.tekst = prinyato.slice(0, 3000); sessionStorage.removeItem('perevod.podelilis'); }
     /* после обновления — на том же месте: введённое, ответ и раздел */
     const mesto = chitat('mesto', null); pisat('mesto', null);
     if (mesto && !prinyato) { vvod = mesto.vvod; tek = istoriya.find(h => h.id === mesto.tek) || null; }
-    $('prilozhenie').hidden = false; idti(mesto && !prinyato ? mesto.vkladka : 'perevod'); podtyanut();
+    $('prilozhenie').hidden = false; idti(!mesto || prinyato || (mesto.vkladka === 'foto' && !tek) ? 'perevod' : mesto.vkladka); podtyanut(); podtyanutUchu();
   })();
 
   /* Обновление по воздуху, как у «Словаря»: новая версия скачивается сама (при открытии, уходя, возвращаясь и раз в полчаса)
@@ -472,7 +619,7 @@
     }).catch(() => {});
     let bylo = !!navigator.serviceWorker.controller, nova = false;
     const vklyuchit = () => {
-      if (!nova || zanyat || (zvuk && !zvuk.paused) || [...otkryto.values()].some(s => s.zhdu)) return;
+      if (!nova || zanyat || Date.now() - vybor < 600e3 || (zvuk && !zvuk.paused) || [...otkryto.values()].some(s => s.zhdu)) return;
       nova = false; if (uid && !$('prilozhenie').hidden) pisat('mesto', { vvod, tek: tek && tek.id, vkladka });
       location.reload();
     };

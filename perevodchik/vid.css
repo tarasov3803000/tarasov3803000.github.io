@@ -74,6 +74,33 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
 @keyframes tochki { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
 @media (prefers-reduced-motion: reduce) { .zhdu::after { animation: none; content: '...'; } }
 
+/* перевод по фото */
+.delo .foto { color: var(--accent); }
+.kadr { position: relative; height: 36dvh; border-radius: var(--r-l); overflow: hidden; background: var(--press); transition: height .35s var(--ease); }
+.kadr.nizkij { height: 112px; }
+.kadr button { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; }
+.kadr img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.kadr.nizkij img { object-position: 50% 20%; }
+.kadr.chitaet::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--accent) 45%, transparent)) no-repeat 0 0 / 100% 72px; border-bottom: 0; animation: chtenie 2.2s var(--ease) infinite alternate; }
+@keyframes chtenie { from { background-position: 0 -72px; } to { background-position: 0 calc(100% + 1px); } }
+.fotoRyad { display: flex; align-items: center; min-height: 44px; margin: calc(-1 * var(--s2)) -11px calc(-1 * var(--s2)) 0; }
+.fotoRyad .naprav { flex: 1; margin: 0; }
+.original { color: var(--muted); font: 400 var(--t-l)/1.35 var(--f-el); white-space: pre-wrap; }
+.sut h2 { font: 600 var(--t-xl)/1.25 var(--f-el); } .sut h2 + p { margin-top: var(--s1); }
+.stranica { padding: var(--s2) 0; }
+.kusokTekst { display: flex; align-items: flex-start; padding: var(--s2) var(--s1) var(--s2) var(--s4); } .kusokTekst > div { flex: 1; min-width: 0; }
+.kusok p[lang]:first-child { font: 400 var(--t-l)/1.5 var(--f-el); white-space: pre-wrap; }
+.kusok.zagolovok p[lang]:first-child { font-weight: 600; font-size: var(--t-xl); line-height: 1.3; } .kusok.zagolovok:not(:first-child) { margin-top: var(--s2); }
+.kusok .original { font-size: var(--t-m); } .kusok.abzac .original, .kusok.zagolovok .original { margin-top: var(--s1); }
+.kusok .raskr { flex: none; width: 44px; height: 44px; margin: calc(-1 * var(--s2)) 0; border: 0; background: none; color: var(--muted); opacity: .6; display: grid; place-items: center; } .kusok .raskr .znak { width: 18px; height: 18px; }
+.kusokDelo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 0 var(--s4) var(--s1); }
+.kusok > .raskrytie { margin: 0 var(--s3) var(--s3); }
+.sFoto .znak { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; color: var(--muted); }
+.prosmotr { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; overflow: auto; } .prosmotr::backdrop { background: #000; }
+.prosmotr[open] { display: grid; } .prosmotr img { margin: auto; max-width: 100vw; max-height: 100dvh; } .prosmotr img.krupno { max-width: none; max-height: none; width: 250vw; }
+.prosmotr .ikonka { position: fixed; top: max(var(--s2), env(safe-area-inset-top)); right: var(--s2); color: #fff; background: rgb(0 0 0 / .5); border-radius: var(--r-full); }
+@media (prefers-reduced-motion: reduce) { .kadr { transition: none; } .kadr.chitaet::after { animation: none; display: none; } }
+
 /* списки */
 .poisk, .pole { width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--card); padding: 0 var(--s4); }
 #spisok { margin-top: var(--s3); } #spisok > .myagko { padding: var(--s4); }
