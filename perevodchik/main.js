@@ -90,9 +90,9 @@
   const uchKlyuch = (y, t) => y + '|' + t;
   async function podtyanutUchu() {
     if (!navigator.onLine) return;
-    const { data, error } = await sb.from('settings').select('el:data->primery->v,en:data->primery-en->v').eq('user_id', uid).maybeSingle();
+    const { data, error } = await sb.from('settings').select('el:data->primery->v,en:data->primery-en->v,it:data->primery-it->v').eq('user_id', uid).maybeSingle();
     if (error || uchuZhdu) return;
-    uchu = new Set(['el', 'en'].flatMap(y => (Array.isArray(data?.[y]) ? data[y] : []).map(x => uchKlyuch(y, x.f))));
+    uchu = new Set(['el', 'en', 'it'].flatMap(y => (Array.isArray(data?.[y]) ? data[y] : []).map(x => uchKlyuch(y, x.f))));
     pisat('uchu', [...uchu]);
     if (vkladka === 'perevod' || vkladka === 'foto') risOtvet();
   }
@@ -190,7 +190,7 @@
 
   function knopki(h, v, y, raskr) {
     const zv = izbrano(h, v.t);
-    const uchebnyj = (y === 'el' || y === 'en') && v.t.length <= 300;
+    const uchebnyj = ['el', 'en', 'it'].includes(y) && v.t.length <= 300;
     return el('div', { class: 'knopki' }, raskr && el('button', { class: 'ikonka raskr', 'aria-label': 'Ещё', 'aria-expanded': String(otkryto.has(v.t)), onclick: () => raskryt(h, v.t) }, znak('vniz')),
       el('button', { class: 'ikonka', 'aria-label': 'Слушать', onclick: e => slushat(v.t, y, e.currentTarget) }, znak('zvuk')),
       el('button', { class: 'ikonka', 'aria-label': 'Копировать', onclick: () => navigator.clipboard.writeText(v.t).then(() => skazat('Скопировано'), () => skazat('Не скопировалось')) }, znak('kopiya')),
