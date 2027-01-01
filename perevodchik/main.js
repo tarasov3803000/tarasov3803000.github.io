@@ -95,7 +95,8 @@
   const poRusski = (h, v) => (v.doslovno || h.tekst).slice(0, 300);
 
   /* --- звук: для своих — готовая озвучка Экмафиси, иначе голос телефона --- */
-  let zvuk = null;
+  let zvuk = null, itZvuk = null, itNet = 0;
+  const TISHINA = 'data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
   function golosTelefona(t, y) {
     if (!window.speechSynthesis) { skazat('На этом устройстве нет озвучки.'); return; }
     const u = new SpeechSynthesisUtterance(t); u.lang = y; u.rate = .9;
@@ -103,13 +104,19 @@
   }
   async function slushat(t, y, knopka) {
     if (zvuk) { zvuk.pause(); zvuk = null; }
-    if ((y !== 'el' && y !== 'en') || t.length > 300 || !navigator.onLine) { golosTelefona(t, y); return; }
+    if (!['el', 'en', 'it'].includes(y) || t.length > 300 || !navigator.onLine) { golosTelefona(t, y); return; }
+    /* итальянский — голос Azure (1.01.2027). Айфон пускает звук только из нажатия, а ответ приходит позже: плеер один,
+       и тишина, сыгранная прямо в нажатии, открывает его. Недавно не вышло (предел, отказ) — сразу голос телефона */
+    const it = y === 'it';
+    if (it && Date.now() < itNet) { golosTelefona(t, y); return; }
+    if (it) { zvuk = itZvuk ||= new Audio(); zvuk.src = TISHINA; zvuk.play().catch(() => {}); }
     knopka.disabled = true;
     try {
       const { data, error } = await sb.functions.invoke('golos', { body: { text: t, lang: y } });
       if (error || !data.url) throw error;
-      zvuk = new Audio(data.url); await zvuk.play();
-    } catch (e) { golosTelefona(t, y); } finally { knopka.disabled = false; }
+      if (it) { zvuk = itZvuk; zvuk.src = data.url; } else zvuk = new Audio(data.url);
+      await zvuk.play();
+    } catch (e) { if (it) itNet = Date.now() + 300000; golosTelefona(t, y); } finally { knopka.disabled = false; }
   }
 
   /* пара языков, между которыми ходит флажок (1.01.2027): своя на каждом устройстве, выбирается в настройках */
