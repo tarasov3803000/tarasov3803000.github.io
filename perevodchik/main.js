@@ -112,6 +112,18 @@
     } catch (e) { golosTelefona(t, y); } finally { knopka.disabled = false; }
   }
 
+  /* пара языков, между которыми ходит флажок (1.01.2027): своя на каждом устройстве, выбирается в настройках */
+  const paraOk = p => Array.isArray(p) && p.length === 2 && p[0] !== p[1] && p.every(y => YAZYKI[y]);
+  const para = () => { const p = chitat('para', null); return paraOk(p) ? p : ['el', 'en']; };
+  /* другой язык пары выбран вторым — пара меняется местами, а не повторяется; флажок остаётся на том же месте пары */
+  function smenitParu(i, y) {
+    const bylo = para(), p = [...bylo], gde = bylo.indexOf(na);
+    if (p[1 - i] === y) p[1 - i] = p[i];
+    p[i] = y; pisat('para', p);
+    if (gde >= 0 && !p.includes(na)) { na = p[gde]; pisat('na', na); }
+    return p;
+  }
+
   /* --- перевод --- */
   let vkladka = 'perevod', na = 'el', tek = null, kusok = null, zanyat = false, oshibka = '', nomer = 0;
   let vvod = { tekst: '', kontekst: '' };
@@ -215,7 +227,8 @@
   const risKnopku = () => { const b = $('perevesti'); if (b) { b.disabled = zanyat || !vvod.tekst.trim(); b.textContent = zanyat ? 'Перевожу' : 'Перевести'; } if ($('ochistit')) $('ochistit').hidden = !(vvod.tekst || vvod.kontekst); };
   const rost = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
 
-  /* Флажок — язык, на который переводим; исходный распознаёт сервер. Нажатие: греческий ⇄ английский (с третьего языка — на греческий),
+  /* Флажок — язык, на который переводим; исходный распознаёт сервер. Нажатие: два языка из настроек, по умолчанию греческий ⇄ английский
+     (с третьего языка — на первый из них),
      долгое нажатие или правая кнопка — список. Выбранный язык остаётся флажком. */
   function flag() {
     const img = el('img', { alt: '', width: 33, height: 22 }), k = el('button', { class: 'flag', 'aria-haspopup': 'listbox' }), m = el('div', { class: 'flagi' }, k);
@@ -226,7 +239,7 @@
     const mimo = e => { if (!m.contains(e.target)) zakryt(); }, esc = e => { if (e.key === 'Escape') { zakryt(); k.focus(); } };
     const otkryt = () => {
       if (spis) return;
-      const pervye = ['el', 'en', 'ru'], vse = [...pervye, ...Object.keys(YAZYKI).filter(y => !pervye.includes(y)).sort((a, b) => YAZYKI[a].localeCompare(YAZYKI[b], 'ru'))];
+      const pervye = [...new Set([...para(), 'ru'])], vse = [...pervye, ...Object.keys(YAZYKI).filter(y => !pervye.includes(y)).sort((a, b) => YAZYKI[a].localeCompare(YAZYKI[b], 'ru'))];
       spis = el('div', { class: 'karta spisYaz', role: 'listbox', 'aria-label': 'Перевести на' }, vse.map(y => el('button', { role: 'option', 'aria-selected': String(y === na), onclick: () => { vybrat(y); zakryt(); } }, YAZYKI[y])));
       m.append(spis); spis.querySelector('[aria-selected=true]').scrollIntoView({ block: 'nearest' });
       addEventListener('pointerdown', mimo, true); addEventListener('keydown', esc);
@@ -236,7 +249,7 @@
     for (const x of ['pointerup', 'pointerleave', 'pointercancel']) k.addEventListener(x, otmena);
     k.addEventListener('contextmenu', e => { e.preventDefault(); otmena(); dolgo = true; otkryt(); });
     k.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { e.preventDefault(); otkryt(); spis.querySelector('button').focus(); } });
-    k.addEventListener('click', e => { if (dolgo && e.detail) { dolgo = false; return; } if (spis) { zakryt(); return; } vybrat(na === 'el' ? 'en' : 'el'); });
+    k.addEventListener('click', e => { if (dolgo && e.detail) { dolgo = false; return; } if (spis) { zakryt(); return; } const [a, b] = para(); vybrat(na === a ? b : a); });
     k.append(img); ris(); return m;
   }
 
@@ -308,7 +321,7 @@
       p(b('Объяснения. '), 'Коротко о том, когда так говорят и что услышит собеседник. Язык запоминается по ходу дела.'),
       p(b('Прямота. '), 'Если такой оттенок в языке не передают, программа об этом скажет. Она может и ошибиться: важное перепроверяйте.'),
       el('h2', {}, 'Как пользоваться'),
-      p(b('Флажок'), ' показывает, на какой язык переводим. Нажатие меняет греческий и английский, долгое нажатие открывает все языки.'),
+      p(b('Флажок'), ' показывает, на какой язык переводим. Нажатие меняет два Ваших языка, долгое нажатие открывает все. Свои два выберите в настройках.'),
       p(b('Язык фразы'), ` определяется сам. Фраза на языке флажка переводится на ${rodnoj}. Если язык определён неверно, нажмите на направление над ответом, например «Ру → Эл».`),
       p(b('Вопросы'), ' тоже можно писать: «как поздравить с именинами?»'),
       p(b('Подсказки с плюсом'), ' под ответом уточняют контекст одним нажатием.'),
@@ -322,6 +335,12 @@
 
   const podskazka = () => { const da = $('enter').checked, mysh = matchMedia('(pointer: fine)').matches, mak = /Mac/.test(navigator.platform);
     $('enterPodskazka').textContent = da ? (mysh ? 'Новая строка: Shift+Enter.' : 'Enter переводит, а не начинает новую строку.') : (mysh ? `Enter начинает новую строку. Перевод: ${mak ? '⌘' : 'Ctrl'}+Enter.` : 'Enter начинает новую строку.'); };
+  function vyborPary() {
+    const vse = Object.keys(YAZYKI).sort((a, b) => YAZYKI[a].localeCompare(YAZYKI[b], 'ru'));
+    const s = [0, 1].map(i => el('select', { class: 'pole', 'aria-label': i ? 'Второй язык' : 'Первый язык', onchange: e => { const p = smenitParu(i, e.target.value); s.forEach((x, k) => { x.value = p[k]; }); } },
+      vse.map(y => el('option', { value: y, selected: y === para()[i] }, YAZYKI[y]))));
+    return el('div', { class: 'blok' }, el('h2', {}, 'Мои языки'), el('div', { class: 'para' }, s), el('p', { class: 'myagko' }, 'Между ними переключает флажок.'));
+  }
   function ekranNastrojki() {
     const lyudi = el('div', { class: 'blok' }, el('p', { class: 'zhdu' }, 'Загружаю'));
     $('mesto').replaceChildren(el('h1', {}, 'Настройки'));
@@ -329,6 +348,7 @@
       spravka(),
       el('div', { class: 'blok' }, el('label', { class: 'galochka' }, el('input', { type: 'checkbox', id: 'enter', checked: chitat('enter', true), onchange: e => { pisat('enter', e.target.checked); podskazka(); } }), 'Перевод по Enter'),
         el('p', { class: 'myagko', id: 'enterPodskazka' })),
+      vyborPary(),
       ya.admin && lyudi,
       el('div', { class: 'blok' }, el('p', { class: 'myagko' }, 'Фразы и контекст обрабатывает Claude (Anthropic). Историю видите только Вы.'),
         el('div', { class: 'ryad' }, el('span', {}, email), el('button', { class: 'ssylka', onclick: vyjti }, 'Выйти')))].filter(Boolean));

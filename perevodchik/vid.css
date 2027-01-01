@@ -106,3 +106,4 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
 .okno > * + * { margin-top: var(--s4); } .okno h2 { font-size: var(--t-l); } .okno .btn { width: 100%; }
 .blok .galochka { display: flex; align-items: center; gap: var(--s3); min-height: 32px; cursor: pointer; } .galochka input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--accent); }
 .blok.spravka { display: block; }
+.para { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--s3); } .para .pole { min-width: 0; padding: 0 var(--s3); }
