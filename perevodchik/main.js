@@ -385,6 +385,38 @@
     const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });
     if (error) { $('vojti').disabled = false; $('vhodOshibka').textContent = 'Не получилось открыть вход. Проверьте связь.'; }
   };
+  /* Айфон: у каждого значка хранилище своё, вход Экмафиси здесь не виден. Одноразовый ключ (функция vhod) приходит двумя путями:
+     скопирован в Экмафиси («Настройки») или приехал в cookie из браузера при «На экран „Домой“» (iOS с 17.2). Подробно — docs/vhod-ajfon.md в Экмафиси */
+  const ZNACHOK = navigator.standalone === true, IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const kuka = (v, t) => { document.cookie = `ekmafisi_vhod=${v}; path=/; max-age=${t}; secure; samesite=strict`; };
+  const poKlyuchu = k => sb.auth.verifyOtp({ token_hash: k, type: 'email' });
+  async function kukaVzyat() {
+    const m = ZNACHOK && navigator.onLine && document.cookie.match(/(?:^|; )ekmafisi_vhod=([\w-]{20,200})/);
+    if (!m) return null;
+    kuka('', 0);
+    const { data } = await poKlyuchu(m[1]).catch(() => ({}));
+    return data?.session || null;
+  }
+  let kukaT = 0;
+  function kukaPolozhit() {  /* вошёл в браузере айфона — держать свежий ключ для будущего значка */
+    if (!IOS || ZNACHOK || !uid || document.visibilityState !== 'visible' || !navigator.onLine || Date.now() - kukaT < 50 * 60e3) return;
+    kukaT = Date.now(); sb.functions.invoke('vhod', { body: {} }).then(({ data }) => { if (data?.klyuch) kuka(data.klyuch, 3600); }).catch(() => {});
+  }
+  document.addEventListener('visibilitychange', kukaPolozhit);
+  async function vstavit(t) {
+    const m = String(t || '').trim().match(/^ekmafisi-vhod:([\w-]{20,200})$/);
+    $('vhodOshibka').textContent = '';
+    if (!m) { $('vhodPole').hidden = false; $('vhodOshibka').textContent = 'Вход не скопирован. Откройте Экмафиси, «Настройки», «Скопировать вход для других приложений» и вернитесь сюда.'; return; }
+    $('vhodIn').disabled = true;
+    const { error } = await poKlyuchu(m[1]);
+    if (!error) { location.reload(); return; }
+    $('vhodIn').disabled = false; $('vhodOshibka').textContent = /expired|invalid/i.test(error.message) ? 'Этот вход уже использован или устарел. Скопируйте его в Экмафиси ещё раз.' : 'Не получилось войти. Проверьте связь.';
+  }
+  $('vhodIn').onclick = async () => {
+    let t; try { t = await navigator.clipboard.readText(); } catch (e) { $('vhodPole').hidden = false; $('vhodPole').focus(); return; }
+    vstavit(t);
+  };
+  $('vhodPole').oninput = () => { if (/^\s*ekmafisi-vhod:[\w-]{20,}\s*$/.test($('vhodPole').value)) vstavit($('vhodPole').value); };
   async function vyjti() {
     if (!confirm('Выйти? На этом устройстве закроется и вход в Экмафиси.')) return;
     await sb.auth.signOut({ scope: 'local' });
@@ -404,9 +436,12 @@
     const p = new URLSearchParams(location.search), podelilis = [p.get('title'), p.get('text')].filter(Boolean).pop();
     if (podelilis) { sessionStorage.setItem('perevod.podelilis', podelilis); }
     history.replaceState(null, '', podelilis ? location.pathname : location.href);
-    const { data: { session } } = await sb.auth.getSession();
-    if (!session) { vhodEkran(); return; }
-    uid = session.user.id; email = session.user.email;
+    const session = (await sb.auth.getSession()).data.session || await kukaVzyat();
+    if (!session) {
+      vhodEkran(ZNACHOK ? 'Уже вошли в Экмафиси? Там нажмите «Настройки», «Скопировать вход для других приложений» и вернитесь сюда. Пароль не понадобится.' : '');
+      $('vhodIn').hidden = !ZNACHOK; return;
+    }
+    uid = session.user.id; email = session.user.email; kukaPolozhit();
     ya = chitat('ya', {});
     if (!ya.dopusk) {
       const ok = await uznat();

@@ -1,5 +1,5 @@
 /* Оболочка в кэше: приложение открывается и без связи. VERSION ставит sobrat.sh по содержимому файлов. */
-const VERSION = 'f52608f855', KESH = 'perevodchik-' + VERSION;
+const VERSION = '0d6d6c7957', KESH = 'perevodchik-' + VERSION;
 const FILES = ['./', 'index.html', 'tokeny.css', 'vid.css', 'config.js', 'json-kusok.js', 'main.js', 'ustanovka.js', 'ustanovka/index.html', 'vendor/supabase.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'flagi/el.svg', 'flagi/en.svg'];
 const SHRIFTY = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
